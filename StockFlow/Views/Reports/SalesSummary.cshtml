@@ -1,0 +1,107 @@
+@model StockFlow.ViewModels.SalesSummaryReportViewModel
+@{
+    ViewBag.Title = "Itemized Sales Summary";
+    ViewBag.PageTitle = "Itemized Transaction Summary";
+    ViewBag.PageSubtitle = "LINQ inner joins across Sales, SaleItems, and Products";
+}
+
+@Html.Partial("_ReportTabs")
+
+<div class="sf-card mb-4 sf-no-print">
+    <div class="p-3">
+        @using (Html.BeginForm("SalesSummary", "Reports", FormMethod.Get, new { @class = "row g-2 align-items-end" }))
+        {
+            <div class="col-12 col-md-4">
+                <label for="search" class="form-label small fw-semibold text-muted">Search Invoice, Customer, Product, or SKU</label>
+                <input type="text" id="search" name="search" value="@Model.Search" class="form-control" placeholder="Search..." />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="startDate" class="form-label small fw-semibold text-muted">Start Date</label>
+                <input type="date" id="startDate" name="startDate" value="@(Model.StartDate.HasValue ? Model.StartDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="endDate" class="form-label small fw-semibold text-muted">End Date</label>
+                <input type="date" id="endDate" name="endDate" value="@(Model.EndDate.HasValue ? Model.EndDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control" />
+            </div>
+            <div class="col-12 col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="@Url.Action("SalesSummary", "Reports")" class="btn btn-outline-secondary">Reset</a>
+                <button type="button" onclick="window.print()" class="btn btn-outline-dark ms-auto">
+                    <i class="bi bi-printer me-1"></i> Print
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Itemized Rows</div>
+            <div class="sf-kpi-value">@Model.Items.Count</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Total Units Sold</div>
+            <div class="sf-kpi-value">@Model.TotalUnits.ToString("N0")</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Total Line Revenue</div>
+            <div class="sf-kpi-value text-primary">@Model.TotalLineRevenue.ToString("C2")</div>
+        </div>
+    </div>
+</div>
+
+<div class="sf-card">
+    <div class="sf-card-header">
+        <h2 class="sf-card-title">Itemized Sales Lines (@Model.Items.Count)</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table sf-table table-hover">
+            <thead>
+                <tr>
+                    <th>Invoice Number</th>
+                    <th>Customer Name</th>
+                    <th>Sale Date</th>
+                    <th>Product Name</th>
+                    <th class="text-center">Quantity</th>
+                    <th class="text-end">Unit Price</th>
+                    <th class="text-end">Total Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Any())
+                {
+                    foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <a href="@Url.Action("Invoice", "Sale", new { id = item.SaleId })" class="fw-semibold text-decoration-none">
+                                    @item.InvoiceNumber
+                                </a>
+                            </td>
+                            <td>@item.CustomerName</td>
+                            <td class="text-muted text-nowrap">@item.SaleDate.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                <span class="fw-medium">@item.ProductName</span>
+                                <span class="small text-muted ms-1">(@item.SKU)</span>
+                            </td>
+                            <td class="text-center fw-semibold">@item.Quantity</td>
+                            <td class="text-end">@item.UnitPrice.ToString("C2")</td>
+                            <td class="text-end fw-bold text-primary">@item.TotalPrice.ToString("C2")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No matching itemized sales records found.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

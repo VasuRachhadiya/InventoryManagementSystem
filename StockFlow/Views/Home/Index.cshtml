@@ -1,0 +1,410 @@
+@using Newtonsoft.Json
+@model StockFlow.ViewModels.DashboardViewModel
+@{
+    ViewBag.Title = "Dashboard";
+    ViewBag.PageTitle = "Executive Dashboard";
+    ViewBag.PageSubtitle = "Real-time inventory health, daily revenue, and sales analytics from StockFlowDB";
+}
+
+<!-- 5 KPI Summary Cards -->
+<div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-5 mb-4">
+    <div class="col">
+        <div class="sf-kpi-card d-flex justify-content-between align-items-start">
+            <div>
+                <div class="sf-kpi-label">Total Products</div>
+                <div class="sf-kpi-value">@Model.TotalProducts</div>
+                <div class="small text-muted">@Model.TotalUnitsInStock.ToString("N0") units on hand</div>
+            </div>
+            <span class="sf-kpi-icon sf-icon-blue">
+                <i class="bi bi-box-seam-fill"></i>
+            </span>
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="sf-kpi-card d-flex justify-content-between align-items-start">
+            <div>
+                <div class="sf-kpi-label">Total Sales</div>
+                <div class="sf-kpi-value">@Model.TotalSalesRevenue.ToString("C2")</div>
+                <div class="small text-muted">@Model.TotalUnitsSold.ToString("N0") items sold</div>
+            </div>
+            <span class="sf-kpi-icon sf-icon-emerald">
+                <i class="bi bi-cash-stack"></i>
+            </span>
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="sf-kpi-card d-flex justify-content-between align-items-start">
+            <div>
+                <div class="sf-kpi-label">Today's Revenue</div>
+                <div class="sf-kpi-value">@Model.TodaysRevenue.ToString("C2")</div>
+                <div class="small text-muted">@Model.TodaysTransactions invoice(s) today</div>
+            </div>
+            <span class="sf-kpi-icon sf-icon-indigo">
+                <i class="bi bi-graph-up-arrow"></i>
+            </span>
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="sf-kpi-card d-flex justify-content-between align-items-start">
+            <div>
+                <div class="sf-kpi-label">Total Transactions</div>
+                <div class="sf-kpi-value">@Model.TotalTransactions</div>
+                <div class="small text-muted">
+                    <a href="@Url.Action("Index", "Sale")" class="text-decoration-none">View ledger &rarr;</a>
+                </div>
+            </div>
+            <span class="sf-kpi-icon sf-icon-blue">
+                <i class="bi bi-receipt"></i>
+            </span>
+        </div>
+    </div>
+
+    <div class="col">
+        <div class="sf-kpi-card d-flex justify-content-between align-items-start">
+            <div>
+                <div class="sf-kpi-label">Low Stock Products</div>
+                <div class="sf-kpi-value @(Model.LowStockProductsCount > 0 ? "text-danger" : "text-success")">@Model.LowStockProductsCount</div>
+                <div class="small text-muted">@Model.OutOfStockProductsCount out of stock</div>
+            </div>
+            <span class="sf-kpi-icon @(Model.LowStockProductsCount > 0 ? "sf-icon-rose" : "sf-icon-emerald")">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-xl-7">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <div>
+                    <h2 class="sf-card-title">Daily Revenue (Last 14 Days)</h2>
+                    <small class="text-muted">Live SQL Server transaction totals grouped by date</small>
+                </div>
+                <a href="@Url.Action("DailyRevenue", "Reports")" class="btn btn-sm btn-outline-secondary">
+                    Full Report
+                </a>
+            </div>
+            <div class="p-3">
+                <div class="sf-chart-wrap">
+                    <canvas id="dailyRevenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <div>
+                    <h2 class="sf-card-title">Monthly Sales Performance</h2>
+                    <small class="text-muted">LINQ monthly revenue aggregation</small>
+                </div>
+                <a href="@Url.Action("MonthlyRevenue", "Reports")" class="btn btn-sm btn-outline-secondary">
+                    Monthly Report
+                </a>
+            </div>
+            <div class="p-3">
+                <div class="sf-chart-wrap">
+                    <canvas id="monthlySalesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Selling & Low Stock Alerts -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <div>
+                    <h2 class="sf-card-title">Top-Selling Products</h2>
+                    <small class="text-muted">Ranked by revenue generated</small>
+                </div>
+                <a href="@Url.Action("ProductSales", "Reports")" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sf-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Units Sold</th>
+                            <th class="text-end">Revenue</th>
+                            <th class="text-end">Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.TopSellingProducts.Any())
+                        {
+                            foreach (var item in Model.TopSellingProducts)
+                            {
+                                <tr>
+                                    <td>
+                                        <a href="@Url.Action("Details", "Product", new { id = item.ProductId })" class="fw-semibold text-decoration-none text-dark">
+                                            @item.ProductName
+                                        </a>
+                                        <div class="small text-muted">@item.SKU &middot; @item.Category</div>
+                                    </td>
+                                    <td class="text-end fw-semibold">@item.TotalQuantitySold</td>
+                                    <td class="text-end fw-semibold text-primary">@item.TotalRevenueGenerated.ToString("C2")</td>
+                                    <td class="text-end">
+                                        @if (item.CurrentStock <= 0)
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger sf-badge">Out (0)</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-dark border sf-badge">@item.CurrentStock</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">No sales recorded yet.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <div>
+                    <h2 class="sf-card-title">Low-Stock Product Alerts</h2>
+                    <small class="text-muted">Products at or below reorder threshold</small>
+                </div>
+                <a href="@Url.Action("Index", "Product", new { stockFilter = "alert" })" class="btn btn-sm btn-outline-danger">
+                    Manage Alerts
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sf-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-center">On Hand</th>
+                            <th class="text-center">Reorder</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.LowStockAlerts.Any())
+                        {
+                            foreach (var alert in Model.LowStockAlerts)
+                            {
+                                <tr class="@(alert.StockQuantity <= 0 ? "sf-row-out-stock" : "sf-row-low-stock")">
+                                    <td>
+                                        <div class="fw-semibold">@alert.ProductName</div>
+                                        <div class="small text-muted">@alert.SKU &middot; @alert.Category</div>
+                                    </td>
+                                    <td class="text-center fw-bold @(alert.StockQuantity <= 0 ? "text-danger" : "text-warning-emphasis")">@alert.StockQuantity</td>
+                                    <td class="text-center text-muted">@alert.ReorderLevel</td>
+                                    <td>
+                                        @if (alert.StockQuantity <= 0)
+                                        {
+                                            <span class="badge bg-danger sf-badge">Out of Stock</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark sf-badge">Low Stock</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="@Url.Action("Edit", "Product", new { id = alert.ProductId })" class="btn btn-sm btn-outline-primary">
+                                            Restock
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-success py-4">
+                                    <i class="bi bi-check-circle me-1"></i> All products are above reorder levels.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions -->
+<div class="sf-card">
+    <div class="sf-card-header">
+        <div>
+            <h2 class="sf-card-title">Recent Sales Transactions</h2>
+            <small class="text-muted">Latest completed customer orders</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("SalesSummary", "Reports")" class="btn btn-sm btn-outline-secondary">Itemized Summary</a>
+            <a href="@Url.Action("Index", "Sale")" class="btn btn-sm btn-primary">All Sales</a>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table sf-table table-hover">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Customer</th>
+                    <th>Sale Date</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th class="text-end">Grand Total</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.RecentTransactions.Any())
+                {
+                    foreach (var sale in Model.RecentTransactions)
+                    {
+                        <tr>
+                            <td class="fw-semibold">
+                                <a href="@Url.Action("Invoice", "Sale", new { id = sale.SaleId })" class="text-decoration-none">
+                                    @sale.InvoiceNumber
+                                </a>
+                            </td>
+                            <td>@sale.CustomerName</td>
+                            <td class="text-muted">@sale.SaleDate.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@sale.PaymentMethod</td>
+                            <td>
+                                <span class="badge @(sale.PaymentStatus == "Paid" ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis") sf-badge">
+                                    @sale.PaymentStatus
+                                </span>
+                            </td>
+                            <td class="text-end fw-bold">@sale.GrandTotal.ToString("C2")</td>
+                            <td class="text-end">
+                                <a href="@Url.Action("Invoice", "Sale", new { id = sale.SaleId })" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-printer"></i> Invoice
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No transactions found.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var dailyLabels = @Html.Raw(JsonConvert.SerializeObject(Model.DailyChartLabels));
+            var dailyRevenue = @Html.Raw(JsonConvert.SerializeObject(Model.DailyChartRevenue));
+            var monthlyLabels = @Html.Raw(JsonConvert.SerializeObject(Model.MonthlyChartLabels));
+            var monthlyRevenue = @Html.Raw(JsonConvert.SerializeObject(Model.MonthlyChartRevenue));
+
+            var fmtUsd = function (val) {
+                return '$' + Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            };
+
+            var dailyCtx = document.getElementById('dailyRevenueChart');
+            if (dailyCtx) {
+                new Chart(dailyCtx, {
+                    type: 'line',
+                    data: {
+                        labels: dailyLabels,
+                        datasets: [{
+                            label: 'Daily Revenue ($)',
+                            data: dailyRevenue,
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 3.5,
+                            pointBackgroundColor: '#2563eb'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) { return 'Revenue: ' + fmtUsd(ctx.parsed.y); }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function (v) { return '$' + Number(v).toLocaleString(); }
+                                },
+                                grid: { color: '#f1f5f9' }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            }
+
+            var monthlyCtx = document.getElementById('monthlySalesChart');
+            if (monthlyCtx) {
+                new Chart(monthlyCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: monthlyLabels,
+                        datasets: [{
+                            label: 'Monthly Revenue ($)',
+                            data: monthlyRevenue,
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 6,
+                            maxBarThickness: 42
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) { return 'Revenue: ' + fmtUsd(ctx.parsed.y); }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function (v) { return '$' + Number(v).toLocaleString(); }
+                                },
+                                grid: { color: '#f1f5f9' }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

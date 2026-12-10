@@ -1,0 +1,35 @@
+@{
+    var act = (ViewContext.RouteData.Values["action"] ?? "").ToString();
+}
+<ul class="nav nav-pills gap-2 mb-4 sf-no-print">
+    <li class="nav-item">
+        <a class="nav-link @(string.Equals(act, "Index", StringComparison.OrdinalIgnoreCase) ? "active" : "bg-white border text-dark")"
+           href="@Url.Action("Index", "Reports")">
+            <i class="bi bi-grid me-1"></i> Reports Hub
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(string.Equals(act, "DailyRevenue", StringComparison.OrdinalIgnoreCase) ? "active" : "bg-white border text-dark")"
+           href="@Url.Action("DailyRevenue", "Reports")">
+            <i class="bi bi-calendar-check me-1"></i> Daily Revenue
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(string.Equals(act, "SalesSummary", StringComparison.OrdinalIgnoreCase) ? "active" : "bg-white border text-dark")"
+           href="@Url.Action("SalesSummary", "Reports")">
+            <i class="bi bi-list-ul me-1"></i> Itemized Summary
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(string.Equals(act, "ProductSales", StringComparison.OrdinalIgnoreCase) ? "active" : "bg-white border text-dark")"
+           href="@Url.Action("ProductSales", "Reports")">
+            <i class="bi bi-trophy me-1"></i> Product Sales
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(string.Equals(act, "MonthlyRevenue", StringComparison.OrdinalIgnoreCase) ? "active" : "bg-white border text-dark")"
+           href="@Url.Action("MonthlyRevenue", "Reports")">
+            <i class="bi bi-calendar3 me-1"></i> Monthly Revenue
+        </a>
+    </li>
+</ul>

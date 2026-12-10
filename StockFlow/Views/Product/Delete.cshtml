@@ -1,0 +1,78 @@
+@model StockFlow.Models.Product
+@{
+    ViewBag.Title = "Delete Product";
+    ViewBag.PageTitle = "Delete Product";
+    ViewBag.PageSubtitle = "Review product details before removing from inventory";
+    bool hasSalesHistory = ViewBag.HasSalesHistory == true;
+    int saleRefCount = ViewBag.SaleReferenceCount != null ? (int)ViewBag.SaleReferenceCount : 0;
+}
+
+<div class="mb-3">
+    <a href="@Url.Action("Index", "Product")" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Products
+    </a>
+</div>
+
+<div class="sf-card mx-auto" style="max-width: 680px;">
+    <div class="sf-card-header">
+        <h2 class="sf-card-title text-danger">Confirm Product Deletion</h2>
+    </div>
+    <div class="p-4">
+        @if (hasSalesHistory)
+        {
+            <div class="alert alert-warning d-flex gap-2 align-items-start">
+                <i class="bi bi-shield-exclamation fs-4"></i>
+                <div>
+                    <div class="fw-bold">Deletion Blocked for Audit Integrity</div>
+                    <p class="mb-0 small">
+                        This product appears in <strong>@saleRefCount</strong> historical sale line item(s).
+                        Deleting it would corrupt historical financial invoices. Set its stock quantity to <code>0</code> via Edit instead.
+                    </p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger-subtle border border-danger-subtle text-danger-emphasis">
+                Are you sure you want to permanently delete <strong>@Model.ProductName</strong> (<code>@Model.SKU</code>)? This action cannot be undone.
+            </div>
+        }
+
+        <dl class="row mb-4">
+            <dt class="col-sm-4 text-muted">Product Name</dt>
+            <dd class="col-sm-8 fw-semibold">@Model.ProductName</dd>
+
+            <dt class="col-sm-4 text-muted">SKU</dt>
+            <dd class="col-sm-8"><code>@Model.SKU</code></dd>
+
+            <dt class="col-sm-4 text-muted">Category</dt>
+            <dd class="col-sm-8">@Model.Category</dd>
+
+            <dt class="col-sm-4 text-muted">Unit Price</dt>
+            <dd class="col-sm-8">@Model.UnitPrice.ToString("C2")</dd>
+
+            <dt class="col-sm-4 text-muted">Stock On Hand</dt>
+            <dd class="col-sm-8">@Model.StockQuantity units</dd>
+        </dl>
+
+        @using (Html.BeginForm("Delete", "Product", new { id = Model.ProductId }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                <a href="@Url.Action("Index", "Product")" class="btn btn-outline-secondary">Cancel</a>
+                @if (!hasSalesHistory)
+                {
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-1"></i> Permanently Delete
+                    </button>
+                }
+                else
+                {
+                    <a href="@Url.Action("Edit", "Product", new { id = Model.ProductId })" class="btn btn-primary">
+                        Edit Stock Instead
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>

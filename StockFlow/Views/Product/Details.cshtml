@@ -1,0 +1,144 @@
+@model StockFlow.ViewModels.ProductDetailsViewModel
+@{
+    ViewBag.Title = "Product Details";
+    ViewBag.PageTitle = Model.Product.ProductName;
+    ViewBag.PageSubtitle = "SKU: " + Model.Product.SKU + " · " + Model.Product.Category;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="@Url.Action("Index", "Product")" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Products
+    </a>
+    <div class="d-flex gap-2">
+        <a href="@Url.Action("Edit", "Product", new { id = Model.Product.ProductId })" class="btn btn-primary btn-sm">
+            <i class="bi bi-pencil me-1"></i> Edit Product
+        </a>
+        <a href="@Url.Action("Delete", "Product", new { id = Model.Product.ProductId })" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-trash me-1"></i> Delete
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-7">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <h2 class="sf-card-title">Product Specifications</h2>
+                @if (Model.Product.IsOutOfStock)
+                {
+                    <span class="badge bg-danger sf-badge">Out of Stock</span>
+                }
+                else if (Model.Product.IsLowStock)
+                {
+                    <span class="badge bg-warning text-dark sf-badge">Low Stock Alert</span>
+                }
+                else
+                {
+                    <span class="badge bg-success-subtle text-success sf-badge">In Stock</span>
+                }
+            </div>
+            <div class="p-3">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Product ID</dt>
+                    <dd class="col-sm-8">#@Model.Product.ProductId</dd>
+
+                    <dt class="col-sm-4 text-muted">SKU</dt>
+                    <dd class="col-sm-8"><code>@Model.Product.SKU</code></dd>
+
+                    <dt class="col-sm-4 text-muted">Category</dt>
+                    <dd class="col-sm-8">@Model.Product.Category</dd>
+
+                    <dt class="col-sm-4 text-muted">Unit Price</dt>
+                    <dd class="col-sm-8 fw-bold text-primary">@Model.Product.UnitPrice.ToString("C2")</dd>
+
+                    <dt class="col-sm-4 text-muted">Stock Quantity</dt>
+                    <dd class="col-sm-8 fw-bold">@Model.Product.StockQuantity units</dd>
+
+                    <dt class="col-sm-4 text-muted">Reorder Level</dt>
+                    <dd class="col-sm-8">@Model.Product.ReorderLevel units</dd>
+
+                    <dt class="col-sm-4 text-muted">Description</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Product.Description) ? "No description provided." : Model.Product.Description)</dd>
+
+                    <dt class="col-sm-4 text-muted">Created At</dt>
+                    <dd class="col-sm-8 text-muted">@Model.Product.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+
+                    <dt class="col-sm-4 text-muted">Last Updated</dt>
+                    <dd class="col-sm-8 text-muted">@Model.Product.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="row g-3">
+            <div class="col-12">
+                <div class="sf-kpi-card">
+                    <div class="sf-kpi-label">Total Revenue Generated</div>
+                    <div class="sf-kpi-value text-primary">@Model.TotalRevenueGenerated.ToString("C2")</div>
+                    <div class="small text-muted">Across @Model.OrderCount invoice(s)</div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="sf-kpi-card">
+                    <div class="sf-kpi-label">Units Sold</div>
+                    <div class="sf-kpi-value">@Model.TotalUnitsSold</div>
+                    <div class="small text-muted">Historical volume</div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="sf-kpi-card">
+                    <div class="sf-kpi-label">Stock Valuation</div>
+                    <div class="sf-kpi-value">@((Model.Product.UnitPrice * Model.Product.StockQuantity).ToString("C2"))</div>
+                    <div class="small text-muted">Remaining inventory</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="sf-card">
+    <div class="sf-card-header">
+        <h2 class="sf-card-title">Recent Sales History for This Product</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table sf-table table-hover">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Customer</th>
+                    <th>Sale Date</th>
+                    <th class="text-end">Quantity</th>
+                    <th class="text-end">Unit Price</th>
+                    <th class="text-end">Line Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.RecentSales.Any())
+                {
+                    foreach (var sale in Model.RecentSales)
+                    {
+                        <tr>
+                            <td>
+                                <a href="@Url.Action("Invoice", "Sale", new { id = sale.SaleId })" class="fw-semibold text-decoration-none">
+                                    @sale.InvoiceNumber
+                                </a>
+                            </td>
+                            <td>@sale.CustomerName</td>
+                            <td class="text-muted">@sale.SaleDate.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-end fw-semibold">@sale.Quantity</td>
+                            <td class="text-end">@sale.UnitPrice.ToString("C2")</td>
+                            <td class="text-end fw-bold">@sale.TotalPrice.ToString("C2")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">This product has not appeared in any sales yet.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

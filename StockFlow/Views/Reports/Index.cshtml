@@ -1,0 +1,141 @@
+@model StockFlow.ViewModels.ReportsIndexViewModel
+@{
+    ViewBag.Title = "Reports Hub";
+    ViewBag.PageTitle = "LINQ Analytics & Reports";
+    ViewBag.PageSubtitle = "SQL Server aggregations powered by LINQ to Entities";
+}
+
+@Html.Partial("_ReportTabs")
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Cumulative Revenue</div>
+            <div class="sf-kpi-value text-primary">@Model.TotalRevenue.ToString("C2")</div>
+            <div class="small text-muted">Today: @Model.TodaysRevenue.ToString("C2")</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Total Invoices</div>
+            <div class="sf-kpi-value">@Model.TotalTransactions</div>
+            <div class="small text-muted">Avg: @Model.AverageOrderValue.ToString("C2")</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Total Units Sold</div>
+            <div class="sf-kpi-value">@Model.TotalUnitsSold.ToString("N0")</div>
+            <div class="small text-muted">Across all invoices</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Top Performer</div>
+            <div class="sf-kpi-value fs-5 text-truncate" title="@Model.TopProductName">@Model.TopProductName</div>
+            <div class="small text-muted">@Model.TopProductUnits units sold</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6 col-xl-3">
+        <a href="@Url.Action("DailyRevenue", "Reports")" class="sf-card p-3 d-block text-decoration-none text-dark h-100">
+            <div class="sf-kpi-icon sf-icon-blue mb-3"><i class="bi bi-calendar-check-fill"></i></div>
+            <h3 class="h6 fw-bold mb-1">Daily Revenue Report</h3>
+            <p class="small text-muted mb-2">LINQ GroupBy date with transaction counts, item totals, revenue, and average order value.</p>
+            <span class="small fw-semibold text-primary">Open Report &rarr;</span>
+        </a>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <a href="@Url.Action("SalesSummary", "Reports")" class="sf-card p-3 d-block text-decoration-none text-dark h-100">
+            <div class="sf-kpi-icon sf-icon-indigo mb-3"><i class="bi bi-list-ul"></i></div>
+            <h3 class="h6 fw-bold mb-1">Itemized Sales Summary</h3>
+            <p class="small text-muted mb-2">LINQ inner joins across Sales, SaleItems, and Products showing every line item sold.</p>
+            <span class="small fw-semibold text-primary">Open Report &rarr;</span>
+        </a>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <a href="@Url.Action("ProductSales", "Reports")" class="sf-card p-3 d-block text-decoration-none text-dark h-100">
+            <div class="sf-kpi-icon sf-icon-emerald mb-3"><i class="bi bi-trophy-fill"></i></div>
+            <h3 class="h6 fw-bold mb-1">Product Sales Report</h3>
+            <p class="small text-muted mb-2">Product-level revenue and unit volume aggregated via LINQ GroupBy.</p>
+            <span class="small fw-semibold text-primary">Open Report &rarr;</span>
+        </a>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <a href="@Url.Action("MonthlyRevenue", "Reports")" class="sf-card p-3 d-block text-decoration-none text-dark h-100">
+            <div class="sf-kpi-icon sf-icon-amber mb-3"><i class="bi bi-calendar3"></i></div>
+            <h3 class="h6 fw-bold mb-1">Monthly Revenue Report</h3>
+            <p class="small text-muted mb-2">Monthly revenue rollup grouped by year and month with date-range filtering.</p>
+            <span class="small fw-semibold text-primary">Open Report &rarr;</span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <h2 class="sf-card-title">Recent Daily Revenue</h2>
+                <a href="@Url.Action("DailyRevenue", "Reports")" class="btn btn-sm btn-outline-secondary">Full View</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sf-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th class="text-center">Txns</th>
+                            <th class="text-center">Items</th>
+                            <th class="text-end">Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.RecentDailyRevenue)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@d.SaleDate.ToString("yyyy-MM-dd")</td>
+                                <td class="text-center">@d.TotalTransactions</td>
+                                <td class="text-center">@d.TotalItemsSold</td>
+                                <td class="text-end fw-bold text-primary">@d.TotalRevenue.ToString("C2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <h2 class="sf-card-title">Top Products by Revenue</h2>
+                <a href="@Url.Action("ProductSales", "Reports")" class="btn btn-sm btn-outline-secondary">Full View</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sf-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">Qty Sold</th>
+                            <th class="text-end">Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.TopProducts)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@p.ProductName</div>
+                                    <div class="small text-muted">@p.SKU &middot; @p.Category</div>
+                                </td>
+                                <td class="text-end">@p.TotalQuantitySold</td>
+                                <td class="text-end fw-bold text-primary">@p.TotalRevenueGenerated.ToString("C2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

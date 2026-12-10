@@ -1,0 +1,212 @@
+@using Newtonsoft.Json
+@model StockFlow.ViewModels.SaleViewModel
+@{
+    ViewBag.Title = "New Sale";
+    ViewBag.PageTitle = "Process New Sale";
+    ViewBag.PageSubtitle = "Add one or more products; totals and SQL Server stock are verified atomically on submit";
+}
+
+<div class="mb-3">
+    <a href="@Url.Action("Index", "Sale")" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Sales Ledger
+    </a>
+</div>
+
+@using (Html.BeginForm("Create", "Sale", FormMethod.Post, new { id = "saleForm" }))
+{
+    @Html.AntiForgeryToken()
+
+    if (!ViewData.ModelState.IsValid)
+    {
+        @Html.ValidationSummary(false, "Please resolve the following issues before completing the sale:", new { @class = "alert alert-danger" })
+    }
+
+    <div id="clientStockBanner" class="alert alert-warning d-none d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>One or more items exceed available stock or have invalid quantities. Server validation will enforce stock limits.</span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12 col-xl-8">
+            <div class="sf-card mb-4">
+                <div class="sf-card-header">
+                    <h2 class="sf-card-title">Customer &amp; Payment Details</h2>
+                </div>
+                <div class="p-3 p-md-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.CustomerName, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.CustomerName, new { @class = "form-control", placeholder = "e.g. Acme Corporation" })
+                            @Html.ValidationMessageFor(m => m.CustomerName, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.SaleDate, new { @class = "form-label fw-semibold" })
+                            @Html.TextBoxFor(m => m.SaleDate, "{0:yyyy-MM-ddTHH:mm}", new { @class = "form-control", type = "datetime-local" })
+                            @Html.ValidationMessageFor(m => m.SaleDate, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.PaymentMethod, new { @class = "form-label fw-semibold" })
+                            @Html.DropDownListFor(m => m.PaymentMethod, new SelectList(new[]
+                            {
+                                "Credit Card",
+                                "Debit Card",
+                                "Bank Transfer",
+                                "Cash",
+                                "Digital Wallet"
+                            }, Model.PaymentMethod), new { @class = "form-select" })
+                            @Html.ValidationMessageFor(m => m.PaymentMethod, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.PaymentStatus, new { @class = "form-label fw-semibold" })
+                            @Html.DropDownListFor(m => m.PaymentStatus, new SelectList(new[]
+                            {
+                                "Paid",
+                                "Pending"
+                            }, Model.PaymentStatus), new { @class = "form-select" })
+                            @Html.ValidationMessageFor(m => m.PaymentStatus, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sf-card">
+                <div class="sf-card-header">
+                    <div>
+                        <h2 class="sf-card-title">Line Items</h2>
+                        <small class="text-muted">Authoritative unit prices are retrieved from SQL Server upon checkout</small>
+                    </div>
+                    <button type="button" id="btnAddRow" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i> Add Product Line
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table sf-table align-middle">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 240px;">Product</th>
+                                <th class="text-center" style="min-width: 115px;">Stock</th>
+                                <th style="width: 110px;">Quantity</th>
+                                <th style="width: 140px;">Unit Price</th>
+                                <th class="text-end" style="width: 120px;">Item Total</th>
+                                <th class="text-end" style="width: 60px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="saleItemsBody">
+                            @for (int i = 0; i < Model.Items.Count; i++)
+                            {
+                                var currentItem = Model.Items[i];
+                                <tr class="sale-item-row">
+                                    <td>
+                                        <select name="Items[@i].ProductId" class="form-select js-product-select" required>
+                                            <option value="">-- Select Product --</option>
+                                            @foreach (var prod in Model.AvailableProducts)
+                                            {
+                                                var stockTag = prod.StockQuantity <= 0 ? " [OUT OF STOCK]" : $" (Stock: {prod.StockQuantity})";
+                                                <option value="@prod.ProductId" @(currentItem.ProductId == prod.ProductId ? "selected=\"selected\"" : "")>
+                                                    @prod.ProductName [@prod.SKU] - @prod.UnitPrice.ToString("C2")@stockTag
+                                                </option>
+                                            }
+                                        </select>
+                                        <div class="text-danger small mt-1 js-row-warning d-none"></div>
+                                    </td>
+                                    <td class="text-center js-stock-info">
+                                        <span class="text-muted small">Select product</span>
+                                    </td>
+                                    <td>
+                                        <input type="number" name="Items[@i].Quantity" class="form-control js-qty-input text-end" min="1" step="1" value="@(currentItem.Quantity > 0 ? currentItem.Quantity : 1)" required />
+                                    </td>
+                                    <td>
+                                        <div class="input-group">
+                                            <span class="input-group-text">$</span>
+                                            <input type="text" class="form-control text-end bg-light js-unit-price-display" value="0.00" readonly tabindex="-1" />
+                                        </div>
+                                    </td>
+                                    <td class="text-end fw-bold js-line-total-display">$0.00</td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-sm btn-outline-danger js-remove-row" title="Remove Item">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <div class="sf-card sticky-top" style="top: 84px;">
+                <div class="sf-card-header">
+                    <h2 class="sf-card-title">Order Summary</h2>
+                    <span class="badge bg-primary-subtle text-primary sf-badge">Live Estimate</span>
+                </div>
+                <div class="p-3 p-md-4">
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.Discount, new { @class = "form-label fw-semibold" })
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            @Html.TextBoxFor(m => m.Discount, "{0:0.00}", new { @class = "form-control text-end", type = "number", step = "0.01", min = "0" })
+                        </div>
+                        <div id="discountWarning" class="text-danger small mt-1 d-none"></div>
+                        @Html.ValidationMessageFor(m => m.Discount, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            @Html.LabelFor(m => m.Tax, new { @class = "form-label fw-semibold mb-0" })
+                            <button type="button" id="btnAutoTax8" class="btn btn-link btn-sm p-0 text-decoration-none">Calc 8%</button>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            @Html.TextBoxFor(m => m.Tax, "{0:0.00}", new { @class = "form-control text-end", type = "number", step = "0.01", min = "0" })
+                        </div>
+                        @Html.ValidationMessageFor(m => m.Tax, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="border-top pt-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Subtotal</span>
+                            <span id="summarySubTotal" class="fw-semibold">$0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Discount</span>
+                            <span id="summaryDiscount" class="text-success">-$0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-muted">Tax</span>
+                            <span id="summaryTax">+$0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <span class="fs-5 fw-bold">Grand Total</span>
+                            <span id="summaryGrandTotal" class="fs-4 fw-bold text-primary">$0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" id="btnCompleteSale" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check2-circle me-1"></i> Complete Sale &amp; Deduct Stock
+                        </button>
+                        <a href="@Url.Action("Index", "Sale")" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+
+                    <div class="small text-muted mt-3">
+                        <i class="bi bi-shield-check text-success me-1"></i>
+                        Prices, stock availability, and totals are re-verified inside a SQL Server transaction before committing.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        window.stockFlowCatalog = @Html.Raw(JsonConvert.SerializeObject(Model.AvailableProducts));
+    </script>
+    <script src="~/Scripts/sale-form.js"></script>
+}

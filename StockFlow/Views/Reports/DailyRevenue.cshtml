@@ -1,0 +1,153 @@
+@using Newtonsoft.Json
+@model StockFlow.ViewModels.DailyRevenueReportViewModel
+@{
+    ViewBag.Title = "Daily Revenue Report";
+    ViewBag.PageTitle = "Daily Revenue Report";
+    ViewBag.PageSubtitle = "Grouped by sale date using LINQ GroupBy(), Count(), Sum(), and Average()";
+}
+
+@Html.Partial("_ReportTabs")
+
+<div class="sf-card mb-4 sf-no-print">
+    <div class="p-3">
+        @using (Html.BeginForm("DailyRevenue", "Reports", FormMethod.Get, new { @class = "row g-2 align-items-end" }))
+        {
+            <div class="col-6 col-md-3">
+                <label for="startDate" class="form-label small fw-semibold text-muted">Start Date</label>
+                <input type="date" id="startDate" name="startDate" value="@(Model.StartDate.HasValue ? Model.StartDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="endDate" class="form-label small fw-semibold text-muted">End Date</label>
+                <input type="date" id="endDate" name="endDate" value="@(Model.EndDate.HasValue ? Model.EndDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control" />
+            </div>
+            <div class="col-12 col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Apply Filter</button>
+                <a href="@Url.Action("DailyRevenue", "Reports")" class="btn btn-outline-secondary">Reset</a>
+                <button type="button" onclick="window.print()" class="btn btn-outline-dark ms-auto">
+                    <i class="bi bi-printer me-1"></i> Print
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Total Revenue</div>
+            <div class="sf-kpi-value text-primary">@Model.TotalRevenue.ToString("C2")</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Transactions</div>
+            <div class="sf-kpi-value">@Model.TotalTransactions</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Items Sold</div>
+            <div class="sf-kpi-value">@Model.TotalItemsSold</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Avg Transaction Value</div>
+            <div class="sf-kpi-value">@Model.OverallAverageTransaction.ToString("C2")</div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Rows.Any())
+{
+    <div class="sf-card mb-4">
+        <div class="sf-card-header">
+            <h2 class="sf-card-title">Daily Revenue Trend</h2>
+        </div>
+        <div class="p-3">
+            <div class="sf-chart-wrap" style="height: 240px;">
+                <canvas id="dailyReportChart"></canvas>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="sf-card">
+    <div class="sf-card-header">
+        <h2 class="sf-card-title">Daily Revenue Breakdown (@Model.Rows.Count days)</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table sf-table table-hover">
+            <thead>
+                <tr>
+                    <th>Sale Date</th>
+                    <th class="text-center">Total Transactions</th>
+                    <th class="text-center">Total Items Sold</th>
+                    <th class="text-end">Total Revenue</th>
+                    <th class="text-end">Average Transaction Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Any())
+                {
+                    foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@row.SaleDate.ToString("yyyy-MM-dd (ddd)")</td>
+                            <td class="text-center">@row.TotalTransactions</td>
+                            <td class="text-center">@row.TotalItemsSold</td>
+                            <td class="text-end fw-bold text-primary">@row.TotalRevenue.ToString("C2")</td>
+                            <td class="text-end">@row.AverageTransactionValue.ToString("C2")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No sales found in the selected date range.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    @if (Model.Rows.Any())
+    {
+        var ordered = Model.Rows.OrderBy(r => r.SaleDate).ToList();
+        <script>
+            (function () {
+                var labels = @Html.Raw(JsonConvert.SerializeObject(ordered.Select(r => r.SaleDate.ToString("yyyy-MM-dd")).ToList()));
+                var values = @Html.Raw(JsonConvert.SerializeObject(ordered.Select(r => r.TotalRevenue).ToList()));
+                var ctx = document.getElementById('dailyReportChart');
+                if (ctx) {
+                    new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Daily Revenue ($)',
+                                data: values,
+                                backgroundColor: '#2563eb',
+                                borderRadius: 5,
+                                maxBarThickness: 36
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: { callback: function (v) { return '$' + Number(v).toLocaleString(); } }
+                                }
+                            }
+                        }
+                    });
+                }
+            })();
+        </script>
+    }
+}

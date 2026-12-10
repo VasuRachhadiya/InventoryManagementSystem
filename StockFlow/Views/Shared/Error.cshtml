@@ -1,0 +1,28 @@
+@model System.Web.Mvc.HandleErrorInfo
+@{
+    ViewBag.Title = "Application Error";
+    ViewBag.PageTitle = "Something Went Wrong";
+    ViewBag.PageSubtitle = "An unexpected error occurred while processing your request.";
+}
+
+<div class="sf-card p-4 p-md-5 text-center mx-auto" style="max-width: 620px;">
+    <div class="sf-kpi-icon sf-icon-rose mx-auto mb-3" style="width: 56px; height: 56px; font-size: 1.6rem;">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+    </div>
+    <h2 class="h4 fw-bold mb-2">Unexpected Server Error</h2>
+    <p class="text-muted mb-4">
+        StockFlow encountered an unexpected condition. Any active database transactions were safely rolled back.
+    </p>
+    @if (Model != null && HttpContext.Current.IsDebuggingEnabled)
+    {
+        <div class="alert alert-light border text-start small mb-4">
+            <strong>@Model.ControllerName / @Model.ActionName:</strong> @Model.Exception.Message
+        </div>
+    }
+    <div class="d-flex justify-content-center gap-2">
+        <a href="@Url.Action("Index", "Home")" class="btn btn-primary">
+            <i class="bi bi-house-door me-1"></i> Return to Dashboard
+        </a>
+        <a href="javascript:history.back()" class="btn btn-outline-secondary">Go Back</a>
+    </div>
+</div>

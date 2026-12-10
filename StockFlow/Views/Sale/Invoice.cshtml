@@ -1,0 +1,108 @@
+@model StockFlow.Models.Sale
+@{
+    ViewBag.Title = "Invoice " + Model.InvoiceNumber;
+    ViewBag.PageTitle = "Customer Invoice";
+    ViewBag.PageSubtitle = Model.InvoiceNumber;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 sf-no-print">
+    <div class="d-flex gap-2">
+        <a href="@Url.Action("Index", "Sale")" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Sales History
+        </a>
+        <a href="@Url.Action("Create", "Sale")" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-cart-plus me-1"></i> New Sale
+        </a>
+    </div>
+    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">
+        <i class="bi bi-printer me-1"></i> Print Invoice
+    </button>
+</div>
+
+<div class="sf-card p-4 p-md-5 mx-auto" style="max-width: 900px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-4 border-bottom">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="sf-brand-icon" style="width: 34px; height: 34px; font-size: 1rem;">
+                    <i class="bi bi-boxes"></i>
+                </span>
+                <span class="fs-4 fw-bold">StockFlow</span>
+            </div>
+            <div class="text-muted small">Inventory &amp; Sales Management System</div>
+            <div class="text-muted small">Official Sales Receipt &amp; Tax Invoice</div>
+        </div>
+        <div class="text-md-end">
+            <div class="text-uppercase small fw-bold text-muted">Invoice Number</div>
+            <div class="fs-4 fw-bold text-primary">@Model.InvoiceNumber</div>
+            <span class="badge @(Model.PaymentStatus == "Paid" ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis") sf-badge mt-1">
+                Status: @Model.PaymentStatus
+            </span>
+        </div>
+    </div>
+
+    <div class="row g-3 py-4 border-bottom">
+        <div class="col-sm-6">
+            <div class="text-uppercase small fw-bold text-muted mb-1">Billed To</div>
+            <div class="fs-5 fw-semibold">@Model.CustomerName</div>
+        </div>
+        <div class="col-sm-6 text-sm-end">
+            <div class="text-uppercase small fw-bold text-muted mb-1">Transaction Info</div>
+            <div><strong>Date:</strong> @Model.SaleDate.ToString("MMMM dd, yyyy HH:mm")</div>
+            <div><strong>Payment Method:</strong> @Model.PaymentMethod</div>
+        </div>
+    </div>
+
+    <div class="table-responsive my-4">
+        <table class="table sf-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th class="text-end">Unit Price</th>
+                    <th class="text-center">Quantity</th>
+                    <th class="text-end">Line Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int lineNum = 1; }
+                @foreach (var item in Model.SaleItems)
+                {
+                    <tr>
+                        <td class="text-muted">@(lineNum++)</td>
+                        <td class="fw-semibold">@(item.Product != null ? item.Product.ProductName : $"Product #{item.ProductId}")</td>
+                        <td><code>@(item.Product != null ? item.Product.SKU : "-")</code></td>
+                        <td class="text-end">@item.UnitPrice.ToString("C2")</td>
+                        <td class="text-center">@item.Quantity</td>
+                        <td class="text-end fw-semibold">@item.TotalPrice.ToString("C2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="row justify-content-end pt-3 border-top">
+        <div class="col-12 col-sm-6 col-md-5">
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Subtotal</span>
+                <span class="fw-semibold">@Model.SubTotal.ToString("C2")</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Discount</span>
+                <span class="text-success">-@Model.Discount.ToString("C2")</span>
+            </div>
+            <div class="d-flex justify-content-between mb-3">
+                <span class="text-muted">Tax</span>
+                <span>+@Model.Tax.ToString("C2")</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                <span class="fs-5 fw-bold">Grand Total</span>
+                <span class="fs-4 fw-bold text-primary">@Model.GrandTotal.ToString("C2")</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center text-muted small mt-5 pt-3 border-top">
+        Thank you for your business! Inventory quantities were automatically reconciled upon invoice completion.
+    </div>
+</div>

@@ -1,0 +1,10 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Windows / Visual Studio files
+*.sln text eol=crlf
+*.csproj text eol=crlf
+*.config text eol=crlf
+*.cs text eol=crlf
+*.cshtml text eol=crlf
+*.sql text eol=crlf

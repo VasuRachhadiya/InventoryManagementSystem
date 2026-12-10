@@ -1,0 +1,79 @@
+@model StockFlow.ViewModels.SettingsViewModel
+@{
+    ViewBag.Title = "Settings";
+    ViewBag.PageTitle = "System & Database Settings";
+    ViewBag.PageSubtitle = "Runtime configuration, SQL Server health, and hosting architecture";
+}
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <h2 class="sf-card-title">Database Connectivity &amp; Schema Status</h2>
+                @if (Model.DatabaseConnected)
+                {
+                    <span class="badge bg-success-subtle text-success sf-badge">Online</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger-subtle text-danger sf-badge">Offline</span>
+                }
+            </div>
+            <div class="p-3">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">Database Name</dt>
+                    <dd class="col-sm-7 fw-semibold">@Model.DatabaseName</dd>
+
+                    <dt class="col-sm-5 text-muted">SQL Data Source</dt>
+                    <dd class="col-sm-7"><code>@Model.DataSourceDisplay</code></dd>
+
+                    <dt class="col-sm-5 text-muted">Status</dt>
+                    <dd class="col-sm-7">@Model.DatabaseStatusMessage</dd>
+
+                    <dt class="col-sm-5 text-muted">Latest Migration</dt>
+                    <dd class="col-sm-7"><code class="small">@Model.AppliedMigration</code></dd>
+
+                    <dt class="col-sm-5 text-muted">Products Count</dt>
+                    <dd class="col-sm-7">@Model.ProductCount</dd>
+
+                    <dt class="col-sm-5 text-muted">Sales Transactions</dt>
+                    <dd class="col-sm-7">@Model.SaleCount</dd>
+
+                    <dt class="col-sm-5 text-muted">Sale Line Items</dt>
+                    <dd class="col-sm-7">@Model.SaleItemCount</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <h2 class="sf-card-title">Application Runtime &amp; Deployment Profile</h2>
+                <span class="badge bg-primary-subtle text-primary sf-badge">@Model.EnvironmentName</span>
+            </div>
+            <div class="p-3">
+                <dl class="row mb-3">
+                    <dt class="col-sm-5 text-muted">Application</dt>
+                    <dd class="col-sm-7 fw-semibold">@Model.ApplicationName</dd>
+
+                    <dt class="col-sm-5 text-muted">Framework Stack</dt>
+                    <dd class="col-sm-7">@Model.DotNetVersion</dd>
+
+                    <dt class="col-sm-5 text-muted">Host Machine</dt>
+                    <dd class="col-sm-7">@Model.ServerName</dd>
+
+                    <dt class="col-sm-5 text-muted">Server Time</dt>
+                    <dd class="col-sm-7">@Model.ServerTime.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+                </dl>
+
+                <div class="alert alert-info small mb-0">
+                    <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i> Hosting Architecture Note</div>
+                    ASP.NET MVC 5 (.NET Framework 4.8) runs natively on <strong>Windows IIS / Azure App Service (Windows)</strong> with SQL Server.
+                    Production connection strings are injected via <code>Web.Release.config</code> transforms or IIS Configuration — never committed to source control.
+                    See <code>docs/DEPLOYMENT.md</code> for Windows IIS hosting and the decoupled Next.js (Vercel) + ASP.NET Core Web API blueprint.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

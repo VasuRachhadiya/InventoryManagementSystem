@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - StockFlow</title>
+    <link rel="stylesheet" href="~/Content/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/Content/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/Content/site.css" />
+</head>
+<body>
+    @{
+        var currentController = (ViewContext.RouteData.Values["controller"] ?? "").ToString();
+        var currentAction = (ViewContext.RouteData.Values["action"] ?? "").ToString();
+        Func<string, string, string> navClass = (ctrl, act) =>
+        {
+            bool controllerMatches = string.Equals(currentController, ctrl, StringComparison.OrdinalIgnoreCase);
+            bool actionMatches = string.IsNullOrEmpty(act) || string.Equals(currentAction, act, StringComparison.OrdinalIgnoreCase);
+            return (controllerMatches && actionMatches) ? "sf-nav-link active" : "sf-nav-link";
+        };
+    }
+
+    <div class="sf-backdrop" id="sfBackdrop"></div>
+
+    <div class="sf-shell">
+        <aside class="sf-sidebar" id="sfSidebar">
+            <a href="@Url.Action("Index", "Home")" class="sf-brand">
+                <span class="sf-brand-icon">
+                    <i class="bi bi-boxes"></i>
+                </span>
+                <div>
+                    <div class="sf-brand-title">StockFlow</div>
+                    <div class="sf-brand-sub">Inventory &amp; Sales</div>
+                </div>
+            </a>
+
+            <nav class="sf-nav">
+                <div class="sf-nav-section">Core Operations</div>
+                <a href="@Url.Action("Index", "Home")" class="@navClass("Home", "Index")">
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="@Url.Action("Index", "Product")" class="@navClass("Product", null)">
+                    <i class="bi bi-box-seam-fill"></i>
+                    <span>Products</span>
+                </a>
+                <a href="@Url.Action("Index", "Sale")" class="@((string.Equals(currentController, "Sale", StringComparison.OrdinalIgnoreCase) && !string.Equals(currentAction, "Create", StringComparison.OrdinalIgnoreCase)) ? "sf-nav-link active" : "sf-nav-link")">
+                    <i class="bi bi-receipt-cutoff"></i>
+                    <span>Sales</span>
+                </a>
+                <a href="@Url.Action("Create", "Sale")" class="@navClass("Sale", "Create")">
+                    <i class="bi bi-cart-plus-fill"></i>
+                    <span>New Sale</span>
+                </a>
+
+                <div class="sf-nav-section mt-2">Analytics &amp; LINQ</div>
+                <a href="@Url.Action("Index", "Reports")" class="@((string.Equals(currentController, "Reports", StringComparison.OrdinalIgnoreCase) && (string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase) || string.Equals(currentAction, "SalesSummary", StringComparison.OrdinalIgnoreCase) || string.Equals(currentAction, "MonthlyRevenue", StringComparison.OrdinalIgnoreCase))) ? "sf-nav-link active" : "sf-nav-link")">
+                    <i class="bi bi-bar-chart-line-fill"></i>
+                    <span>Reports</span>
+                </a>
+                <a href="@Url.Action("DailyRevenue", "Reports")" class="@navClass("Reports", "DailyRevenue")">
+                    <i class="bi bi-calendar-check-fill"></i>
+                    <span>Daily Revenue</span>
+                </a>
+                <a href="@Url.Action("ProductSales", "Reports")" class="@navClass("Reports", "ProductSales")">
+                    <i class="bi bi-trophy-fill"></i>
+                    <span>Product Sales</span>
+                </a>
+
+                <div class="sf-nav-section mt-2">Administration</div>
+                <a href="@Url.Action("Settings", "Home")" class="@navClass("Home", "Settings")">
+                    <i class="bi bi-gear-fill"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="sf-sidebar-footer">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span>ASP.NET MVC 5</span>
+                    <span class="badge bg-primary bg-opacity-25 text-info">EF6 + SQL</span>
+                </div>
+            </div>
+        </aside>
+
+        <div class="sf-main">
+            <header class="sf-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none" id="sfSidebarToggle" aria-label="Toggle navigation">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div>
+                        <h1 class="sf-page-title">@(ViewBag.PageTitle ?? ViewBag.Title ?? "Dashboard")</h1>
+                        @if (!string.IsNullOrWhiteSpace(ViewBag.PageSubtitle as string))
+                        {
+                            <p class="sf-page-subtitle">@ViewBag.PageSubtitle</p>
+                        }
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 sf-no-print">
+                    <a href="@Url.Action("Create", "Product")" class="btn btn-outline-primary btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Add Product</span>
+                    </a>
+                    <a href="@Url.Action("Create", "Sale")" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-cart-plus"></i>
+                        <span>New Sale</span>
+                    </a>
+                </div>
+            </header>
+
+            <main class="sf-content">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 sf-no-print" role="alert">
+                        <i class="bi bi-check-circle-fill fs-5"></i>
+                        <div>@TempData["SuccessMessage"]</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 sf-no-print" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        <div>@TempData["ErrorMessage"]</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/Scripts/jquery-3.7.1.min.js"></script>
+    <script src="~/Scripts/bootstrap.bundle.min.js"></script>
+    <script src="~/Scripts/jquery.validate.min.js"></script>
+    <script src="~/Scripts/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/Scripts/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            var sidebar = document.getElementById('sfSidebar');
+            var backdrop = document.getElementById('sfBackdrop');
+            var toggle = document.getElementById('sfSidebarToggle');
+
+            function closeDrawer() {
+                if (sidebar) sidebar.classList.remove('open');
+                if (backdrop) backdrop.classList.remove('show');
+            }
+
+            if (toggle) {
+                toggle.addEventListener('click', function () {
+                    sidebar.classList.toggle('open');
+                    backdrop.classList.toggle('show');
+                });
+            }
+
+            if (backdrop) {
+                backdrop.addEventListener('click', closeDrawer);
+            }
+        })();
+    </script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

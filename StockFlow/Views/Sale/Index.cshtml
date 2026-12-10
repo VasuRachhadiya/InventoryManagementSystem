@@ -1,0 +1,146 @@
+@model StockFlow.ViewModels.SaleIndexViewModel
+@{
+    ViewBag.Title = "Sales History";
+    ViewBag.PageTitle = "Sales Transactions";
+    ViewBag.PageSubtitle = "Complete audit ledger of processed customer invoices and revenue";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Matching Invoices</div>
+            <div class="sf-kpi-value">@Model.FilteredTotalCount</div>
+            <div class="small text-muted">Filtered sales transactions</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Filtered Revenue</div>
+            <div class="sf-kpi-value text-primary">@Model.FilteredTotalRevenue.ToString("C2")</div>
+            <div class="small text-muted">Sum of grand totals</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Average Invoice</div>
+            <div class="sf-kpi-value">@((Model.FilteredTotalCount > 0 ? Model.FilteredTotalRevenue / Model.FilteredTotalCount : 0m).ToString("C2"))</div>
+            <div class="small text-muted">Per transaction</div>
+        </div>
+    </div>
+</div>
+
+<div class="sf-card mb-4">
+    <div class="p-3">
+        @using (Html.BeginForm("Index", "Sale", FormMethod.Get, new { @class = "row g-2 align-items-end" }))
+        {
+            <div class="col-12 col-md-3">
+                <label for="search" class="form-label small fw-semibold text-muted">Invoice # or Customer</label>
+                <input type="text" id="search" name="search" value="@Model.Search" class="form-control" placeholder="INV- or Customer..." />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="paymentMethod" class="form-label small fw-semibold text-muted">Method</label>
+                <select id="paymentMethod" name="paymentMethod" class="form-select">
+                    <option value="">All Methods</option>
+                    @foreach (var m in Model.PaymentMethods)
+                    {
+                        <option value="@m" @(string.Equals(Model.PaymentMethod, m, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@m</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="paymentStatus" class="form-label small fw-semibold text-muted">Status</label>
+                <select id="paymentStatus" name="paymentStatus" class="form-select">
+                    <option value="">All</option>
+                    <option value="Paid" @(Model.PaymentStatus == "Paid" ? "selected" : "")>Paid</option>
+                    <option value="Pending" @(Model.PaymentStatus == "Pending" ? "selected" : "")>Pending</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="startDate" class="form-label small fw-semibold text-muted">From Date</label>
+                <input type="date" id="startDate" name="startDate" value="@(Model.StartDate.HasValue ? Model.StartDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="endDate" class="form-label small fw-semibold text-muted">To Date</label>
+                <input type="date" id="endDate" name="endDate" value="@(Model.EndDate.HasValue ? Model.EndDate.Value.ToString("yyyy-MM-dd") : "")" class="form-control" />
+            </div>
+            <div class="col-12 col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-primary w-100" title="Apply Filter"><i class="bi bi-funnel"></i></button>
+                <a href="@Url.Action("Index", "Sale")" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-x-lg"></i></a>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="sf-card">
+    <div class="sf-card-header">
+        <div>
+            <h2 class="sf-card-title">Transactions Ledger (@Model.Sales.Count)</h2>
+            <small class="text-muted">Click any invoice number to open its printable invoice</small>
+        </div>
+        <a href="@Url.Action("Create", "Sale")" class="btn btn-primary btn-sm">
+            <i class="bi bi-cart-plus me-1"></i> New Sale
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table sf-table table-hover">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Customer Name</th>
+                    <th>Sale Date</th>
+                    <th class="text-center">Items</th>
+                    <th class="text-end">Subtotal</th>
+                    <th class="text-end">Discount</th>
+                    <th class="text-end">Tax</th>
+                    <th class="text-end">Grand Total</th>
+                    <th>Payment</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Sales.Any())
+                {
+                    foreach (var sale in Model.Sales)
+                    {
+                        <tr>
+                            <td>
+                                <a href="@Url.Action("Invoice", "Sale", new { id = sale.SaleId })" class="fw-semibold text-decoration-none">
+                                    @sale.InvoiceNumber
+                                </a>
+                            </td>
+                            <td class="fw-medium">@sale.CustomerName</td>
+                            <td class="text-muted text-nowrap">@sale.SaleDate.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border sf-badge">@sale.SaleItems.Sum(i => i.Quantity)</span>
+                            </td>
+                            <td class="text-end">@sale.SubTotal.ToString("C2")</td>
+                            <td class="text-end text-muted">@sale.Discount.ToString("C2")</td>
+                            <td class="text-end text-muted">@sale.Tax.ToString("C2")</td>
+                            <td class="text-end fw-bold text-primary">@sale.GrandTotal.ToString("C2")</td>
+                            <td>
+                                <div class="small">@sale.PaymentMethod</div>
+                                <span class="badge @(sale.PaymentStatus == "Paid" ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis") sf-badge">
+                                    @sale.PaymentStatus
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a href="@Url.Action("Details", "Sale", new { id = sale.SaleId })" class="btn btn-sm btn-outline-secondary" title="Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="@Url.Action("Invoice", "Sale", new { id = sale.SaleId })" class="btn btn-sm btn-outline-primary" title="Invoice">
+                                    <i class="bi bi-receipt"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="10" class="text-center text-muted py-5">No sales transactions found matching your filters.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

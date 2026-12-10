@@ -1,0 +1,170 @@
+@model StockFlow.ViewModels.ProductIndexViewModel
+@{
+    ViewBag.Title = "Products";
+    ViewBag.PageTitle = "Product Inventory";
+    ViewBag.PageSubtitle = "Manage catalog items, pricing, SKU uniqueness, and real-time stock thresholds";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Catalog SKUs</div>
+            <div class="sf-kpi-value">@Model.TotalProductsCount</div>
+            <div class="small text-muted">Active products</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Inventory Valuation</div>
+            <div class="sf-kpi-value text-primary">@Model.TotalInventoryValue.ToString("C2")</div>
+            <div class="small text-muted">Total stock value</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Low Stock Alerts</div>
+            <div class="sf-kpi-value @(Model.LowStockCount > 0 ? "text-warning-emphasis" : "text-success")">@Model.LowStockCount</div>
+            <div class="small text-muted">At or below reorder</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sf-kpi-card">
+            <div class="sf-kpi-label">Out of Stock</div>
+            <div class="sf-kpi-value @(Model.OutOfStockCount > 0 ? "text-danger" : "text-success")">@Model.OutOfStockCount</div>
+            <div class="small text-muted">Requires restocking</div>
+        </div>
+    </div>
+</div>
+
+<div class="sf-card mb-4">
+    <div class="p-3">
+        @using (Html.BeginForm("Index", "Product", FormMethod.Get, new { @class = "row g-2 align-items-end" }))
+        {
+            <div class="col-12 col-md-4">
+                <label for="search" class="form-label small fw-semibold text-muted">Search Name or SKU</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="text" id="search" name="search" value="@Model.Search" class="form-control" placeholder="e.g. Laptop or SF-LAP-001" />
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="category" class="form-label small fw-semibold text-muted">Category</label>
+                <select id="category" name="category" class="form-select">
+                    <option value="">All Categories</option>
+                    @foreach (var cat in Model.Categories)
+                    {
+                        <option value="@cat" @(string.Equals(Model.Category, cat, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@cat</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="stockFilter" class="form-label small fw-semibold text-muted">Stock Availability</label>
+                <select id="stockFilter" name="stockFilter" class="form-select">
+                    <option value="" @(string.IsNullOrEmpty(Model.StockFilter) ? "selected" : "")>All Stock Levels</option>
+                    <option value="alert" @(Model.StockFilter == "alert" ? "selected" : "")>Low &amp; Out of Stock</option>
+                    <option value="low" @(Model.StockFilter == "low" ? "selected" : "")>Low Stock Only</option>
+                    <option value="out" @(Model.StockFilter == "out" ? "selected" : "")>Out of Stock Only</option>
+                    <option value="healthy" @(Model.StockFilter == "healthy" ? "selected" : "")>Healthy Stock</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                <a href="@Url.Action("Index", "Product")" class="btn btn-outline-secondary" title="Reset Filters">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="sf-card">
+    <div class="sf-card-header">
+        <div>
+            <h2 class="sf-card-title">Products Catalog (@Model.Products.Count)</h2>
+            <small class="text-muted">Low-stock and out-of-stock rows are highlighted automatically</small>
+        </div>
+        <a href="@Url.Action("Create", "Product")" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Add Product
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table sf-table table-hover">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th class="text-end">Unit Price</th>
+                    <th class="text-center">In Stock</th>
+                    <th class="text-center">Reorder At</th>
+                    <th>Availability</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Products.Any())
+                {
+                    foreach (var item in Model.Products)
+                    {
+                        var rowClass = item.IsOutOfStock ? "sf-row-out-stock" : (item.IsLowStock ? "sf-row-low-stock" : "");
+                        <tr class="@rowClass">
+                            <td><code class="fw-semibold text-primary">@item.SKU</code></td>
+                            <td>
+                                <a href="@Url.Action("Details", "Product", new { id = item.ProductId })" class="fw-semibold text-decoration-none text-dark">
+                                    @item.ProductName
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-secondary border sf-badge">@item.Category</span>
+                            </td>
+                            <td class="text-end fw-semibold">@item.UnitPrice.ToString("C2")</td>
+                            <td class="text-center fw-bold">@item.StockQuantity</td>
+                            <td class="text-center text-muted">@item.ReorderLevel</td>
+                            <td>
+                                @if (item.IsOutOfStock)
+                                {
+                                    <span class="badge bg-danger sf-badge">
+                                        <i class="bi bi-x-circle me-1"></i>Out of Stock
+                                    </span>
+                                }
+                                else if (item.IsLowStock)
+                                {
+                                    <span class="badge bg-warning text-dark sf-badge">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>Low Stock
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success-subtle text-success sf-badge">
+                                        <i class="bi bi-check-circle me-1"></i>In Stock
+                                    </span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a href="@Url.Action("Details", "Product", new { id = item.ProductId })" class="btn btn-sm btn-outline-secondary" title="Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="@Url.Action("Edit", "Product", new { id = item.ProductId })" class="btn btn-sm btn-outline-primary" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="@Url.Action("Delete", "Product", new { id = item.ProductId })" class="btn btn-sm btn-outline-danger" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-5">
+                            No products match your search criteria.
+                            <a href="@Url.Action("Index", "Product")" class="ms-1">Clear filters</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

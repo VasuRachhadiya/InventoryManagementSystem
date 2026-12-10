@@ -1,0 +1,22 @@
+@{
+    ViewBag.Title = "Page Not Found";
+    ViewBag.PageTitle = "404 - Resource Not Found";
+    ViewBag.PageSubtitle = "The requested product, invoice, or page could not be located.";
+}
+
+<div class="sf-card p-4 p-md-5 text-center mx-auto" style="max-width: 580px;">
+    <div class="sf-kpi-icon sf-icon-amber mx-auto mb-3" style="width: 56px; height: 56px; font-size: 1.6rem;">
+        <i class="bi bi-search"></i>
+    </div>
+    <h2 class="h4 fw-bold mb-2">Resource Not Found (404)</h2>
+    <p class="text-muted mb-4">
+        The record or route you requested does not exist or may have been removed.
+    </p>
+    <div class="d-flex justify-content-center gap-2">
+        <a href="@Url.Action("Index", "Home")" class="btn btn-primary">
+            <i class="bi bi-grid-1x2 me-1"></i> Dashboard
+        </a>
+        <a href="@Url.Action("Index", "Product")" class="btn btn-outline-secondary">Products</a>
+        <a href="@Url.Action("Index", "Sale")" class="btn btn-outline-secondary">Sales</a>
+    </div>
+</div>
