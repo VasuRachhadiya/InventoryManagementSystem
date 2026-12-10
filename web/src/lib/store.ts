@@ -25,7 +25,8 @@ export async function readDatabase(): Promise<{ db: StockFlowDatabase; etag: str
   if (existing && existing.statusCode === 200 && existing.stream) {
     const raw = await new Response(existing.stream).text();
     const parsed = JSON.parse(raw) as StockFlowDatabase;
-    return { db: parsed, etag: existing.blob.etag };
+    // Vercel Blob get() may return a weak ETag (W/"...") over compressed transport; normalize to strong ETag for ifMatch.
+    return { db: parsed, etag: existing.blob.etag.replace(/^W\//, '') };
   }
 
   const seeded = createSeedDatabase();
