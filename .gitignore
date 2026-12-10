@@ -64,3 +64,13 @@ appsettings.Local.json
 # IIS Express / Publish local artifacts
 *.Publish.xml
 *.pubxml.user
+
+# Node.js / Next.js (Vercel companion web app)
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+
